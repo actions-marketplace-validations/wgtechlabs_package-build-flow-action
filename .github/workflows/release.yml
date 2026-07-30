@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6.0.3
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - name: Align branch to triggering commit
+        run: git reset --hard ${{ github.event.workflow_run.head_sha }}
+
+      - name: Create Release
+        id: release
+        uses: wgtechlabs/release-build-flow-action@v1.7.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          update-major-tag: true
